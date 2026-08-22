@@ -282,8 +282,27 @@ function renderLeague(lg){
 
   wrap.appendChild(card);
 
-  if(lg.matchupNote){
-    wrap.appendChild(el('<div class="card"><h2>Esta semana</h2><div class="empty">'+lg.matchupNote+'</div></div>'));
+  if(lg.matchup){
+    const m = lg.matchup;
+    const winning = m.myPoints > m.oppPoints;
+    const losing = m.myPoints < m.oppPoints;
+    const color = winning ? '#3DDC84' : (losing ? 'var(--crimson)' : 'var(--muted)');
+    wrap.appendChild(el(
+      '<div class="card">'+
+        '<h2>Semana '+m.week+' · Tu partido</h2>'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;font-family:\'Oswald\',sans-serif;">'+
+          '<div style="text-align:center;flex:1;">'+
+            '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Tú</div>'+
+            '<div style="font-size:28px;color:'+(winning?color:'var(--chalk)')+';">'+m.myPoints.toFixed(1)+'</div>'+
+          '</div>'+
+          '<div style="color:var(--muted);font-size:13px;padding:0 8px;">VS</div>'+
+          '<div style="text-align:center;flex:1;">'+
+            '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;">'+m.oppName+'</div>'+
+            '<div style="font-size:28px;color:'+(losing?color:'var(--chalk)')+';">'+m.oppPoints.toFixed(1)+'</div>'+
+          '</div>'+
+        '</div>'+
+      '</div>'
+    ));
   }
 
   return wrap;
@@ -375,14 +394,41 @@ async function init(){
     state.playersMap = await loadPlayers(setStatus);
 
     setStatus('Cargando tus plantillas...');
+    const week = nflState.week;
     const leagues = [];
     for(const lg of leaguesRaw){
-      const entry = { id: lg.league_id, name: lg.name, status: lg.status, rosterPositions: lg.roster_positions, myRoster:null, matchupNote:null };
+      const entry = { id: lg.league_id, name: lg.name, status: lg.status, rosterPositions: lg.roster_positions, myRoster:null, matchup:null };
       if(lg.status !== 'pre_draft'){
         try{
           const rosters = await fetchJSON('https://api.sleeper.app/v1/league/' + lg.league_id + '/rosters');
           const mine = rosters.find(r => r.owner_id === user.user_id);
           entry.myRoster = mine || null;
+
+          if(mine && week){
+            try{
+              const [users, matchups] = await Promise.all([
+                fetchJSON('https://api.sleeper.app/v1/league/' + lg.league_id + '/users'),
+                fetchJSON('https://api.sleeper.app/v1/league/' + lg.league_id + '/matchups/' + week)
+              ]);
+              const rosterOwner = {};
+              rosters.forEach(r=>{ rosterOwner[r.roster_id] = r.owner_id; });
+              const teamName = {};
+              users.forEach(u=>{ teamName[u.user_id] = (u.metadata && u.metadata.team_name) || u.display_name || 'Equipo'; });
+
+              const myM = matchups.find(m => m.roster_id === mine.roster_id);
+              if(myM && myM.matchup_id != null){
+                const oppM = matchups.find(m => m.matchup_id === myM.matchup_id && m.roster_id !== mine.roster_id);
+                if(oppM){
+                  entry.matchup = {
+                    week: week,
+                    myPoints: myM.points || 0,
+                    oppPoints: oppM.points || 0,
+                    oppName: teamName[rosterOwner[oppM.roster_id]] || 'Rival'
+                  };
+                }
+              }
+            }catch(e){}
+          }
         }catch(e){}
       }
       leagues.push(entry);
