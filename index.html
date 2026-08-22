@@ -263,6 +263,7 @@ function renderLeague(lg){
   });
 
   const irSlots = (lg.rosterPositions || []).filter(p => p === 'IR').length;
+  card.appendChild(el('<div style="font-size:10px;color:#555;margin:4px 0;">[debug] rosterPositions: '+JSON.stringify(lg.rosterPositions)+' | reserve: '+JSON.stringify(reserve)+'</div>'));
   if(irSlots > 0){
     card.appendChild(el('<div class="slot-label">Reserva (IR)</div>'));
     reserve.forEach(pid=>{
