@@ -246,7 +246,8 @@ function renderLeague(lg){
 
   const starters = lg.myRoster.starters || [];
   const allPlayers = lg.myRoster.players || [];
-  const bench = allPlayers.filter(pid => !starters.includes(pid));
+  const reserve = lg.myRoster.reserve || [];
+  const bench = allPlayers.filter(pid => !starters.includes(pid) && !reserve.includes(pid));
 
   card.appendChild(el('<div class="slot-label">Titulares</div>'));
   starters.forEach(pid=>{
@@ -261,6 +262,24 @@ function renderLeague(lg){
     card.appendChild(renderPlayerRow(pid));
   });
 
+  const irSlots = (lg.rosterPositions || []).filter(p => p === 'IR').length;
+  if(irSlots > 0){
+    card.appendChild(el('<div class="slot-label">Reserva (IR)</div>'));
+    reserve.forEach(pid=>{
+      card.appendChild(renderPlayerRow(pid));
+    });
+    const emptyIR = irSlots - reserve.length;
+    for(let i=0;i<emptyIR;i++){
+      card.appendChild(el(
+        '<div class="roster-row">'+
+          '<div class="headshot-fallback">–</div>'+
+          '<span class="pos">IR</span>'+
+          '<div class="player-meta"><span class="nm" style="color:var(--muted);">Hueco IR libre</span></div>'+
+        '</div>'
+      ));
+    }
+  }
+
   wrap.appendChild(card);
 
   if(lg.matchupNote){
@@ -268,6 +287,21 @@ function renderLeague(lg){
   }
 
   return wrap;
+}
+
+const POS_COLORS = {
+  QB: '#FF4B4B',
+  RB: '#3DDC84',
+  WR: '#2E9BFF',
+  TE: '#FF9900',
+  K:  '#B15CFF',
+  DEF:'#9AA5B1',
+  DL: '#9AA5B1',
+  LB: '#9AA5B1',
+  DB: '#9AA5B1'
+};
+function posColor(pos){
+  return POS_COLORS[pos] || 'var(--gold)';
 }
 
 function initials(name){
@@ -287,12 +321,13 @@ function renderPlayerRow(pid, posList){
   }
   const injBadge = info.inj ? '<span class="inj">'+info.inj+'</span>' : '';
   const photoUrl = 'https://sleepercdn.com/content/nfl/players/thumb/' + pid + '.jpg';
+  const c = posColor(info.p);
   return el(
     '<div class="roster-row">'+
       '<img class="headshot" src="'+photoUrl+'" alt="" '+
         'onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';">'+
       '<div class="headshot-fallback" style="display:none;">'+initials(info.n)+'</div>'+
-      '<span class="pos">'+info.p+'</span>'+
+      '<span class="pos" style="color:'+c+';border-color:'+c+';">'+info.p+'</span>'+
       '<div class="player-meta">'+
         '<span class="nm">'+info.n+injBadge+'</span>'+
         '<span class="tm">'+info.t+'</span>'+
