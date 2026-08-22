@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HADES66 · Control de mando fantasy</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --void:#020304;
+    --panel:#0D1520;
+    --panel-2:#121C2B;
+    --chalk:#F0F1F3;
+    --muted:#8B95A3;
+    --gold:#0076B6;
+    --crimson:#C8322A;
+    --line:rgba(240,241,243,0.12);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;}
+  #app{
+    background:var(--void);
+    color:var(--chalk);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding:28px 20px 60px;
+  }
+  h1,h2,h3,.disp{
+    font-family:'Oswald',sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    margin:0;
+  }
+  .scoreboard{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:18px 20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    max-width:920px;
+    margin:0 auto 20px;
+    position:relative;
+    overflow:hidden;
+  }
+  .scoreboard::after{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg,var(--gold),transparent 60%);
+    opacity:0.7;
+  }
+  .sb-left .disp{font-size:20px;color:var(--chalk);}
+  .sb-left .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .sb-right{text-align:right;}
+  .sb-right .disp{font-size:14px;color:var(--gold);}
+  .sb-right .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+
+  .wrap{max-width:920px;margin:0 auto;}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+  .tab{
+    font-family:'Inter',sans-serif;
+    background:var(--panel);
+    color:var(--muted);
+    border:1px solid var(--line);
+    padding:9px 16px;
+    border-radius:999px;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .tab.active{background:var(--gold);color:#FFFFFF;border-color:var(--gold);font-weight:600;}
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:20px;
+    margin-bottom:16px;
+  }
+  .card h2{font-size:16px;color:var(--chalk);margin-bottom:14px;}
+  .empty{color:var(--muted);font-size:14px;line-height:1.6;}
+  .empty i{display:block;font-size:12px;color:var(--muted);margin-top:6px;}
+
+  .roster-row{
+    display:flex;align-items:center;gap:12px;
+    padding:10px 6px;border-bottom:1px solid var(--line);
+    font-size:14px;border-radius:6px;
+    transition:background 0.15s ease;
+  }
+  .roster-row:hover{background:var(--panel-2);}
+  .roster-row:last-child{border-bottom:none;}
+  .headshot{
+    width:38px;height:38px;border-radius:50%;
+    object-fit:cover;background:var(--panel-2);
+    border:1px solid var(--line);flex-shrink:0;
+  }
+  .headshot-fallback{
+    width:38px;height:38px;border-radius:50%;
+    background:var(--panel-2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;color:var(--muted);font-weight:600;flex-shrink:0;
+  }
+  .pos{
+    display:inline-block;min-width:32px;text-align:center;
+    font-size:11px;font-weight:600;color:var(--gold);
+    border:1px solid var(--gold);border-radius:4px;padding:2px 4px;flex-shrink:0;
+  }
+  .player-meta{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .nm{color:var(--chalk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tm{color:var(--muted);font-size:12px;}
+  .inj{color:var(--crimson);font-size:11px;font-weight:600;margin-left:6px;}
+  .slot-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:16px 0 6px;}
+  .slot-label:first-child{margin-top:0;}
+  .team-head{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
+  .team-avatar{width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid var(--line);background:var(--panel-2);}
+  .team-record{color:var(--gold);font-size:13px;margin-top:2px;}
+
+  .loading{text-align:center;padding:60px 20px;color:var(--muted);font-size:14px;}
+  .err{
+    background:rgba(178,58,50,0.12);border:1px solid var(--crimson);
+    color:var(--chalk);border-radius:8px;padding:14px 16px;font-size:13px;margin-bottom:16px;
+  }
+  .refresh{
+    background:transparent;border:1px solid var(--line);color:var(--muted);
+    border-radius:8px;padding:8px 14px;font-size:12px;cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  .refresh:hover{border-color:var(--gold);color:var(--gold);}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="wrap">
+    <div class="scoreboard" id="scoreboard">
+      <div class="sb-left">
+        <div class="disp">HADES66 · CONTROL DE MANDO</div>
+        <div class="sub" id="sb-sub">Conectando con Sleeper...</div>
+      </div>
+      <div class="sb-right">
+        <div class="disp" id="sb-week">—</div>
+        <div class="sub" id="sb-season">—</div>
+      </div>
+    </div>
+
+    <div id="content">
+      <div class="loading">Cargando tus ligas...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const USERNAME = "HADES66";
+const SEASON = "2026";
+let state = { user:null, nflState:null, leagues:[], playersMap:null, active:0 };
+
+function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild; }
+
+async function fetchJSON(url){
+  const r = await fetch(url);
+  if(!r.ok) throw new Error("Fallo al consultar " + url + " (" + r.status + ")");
+  return r.json();
+}
+
+async function cacheGet(key){
+  try{
+    const r = await window.storage.get(key, false);
+    return r ? r.value : null;
+  }catch(e){
+    try{ return localStorage.getItem(key); }catch(e2){ return null; }
+  }
+}
+async function cacheSet(key, value){
+  try{
+    await window.storage.set(key, value, false);
+    return;
+  }catch(e){
+    try{ localStorage.setItem(key, value); }catch(e2){}
+  }
+}
+
+async function loadPlayers(onStatus){
+  const raw = await cacheGet('sleeper-players-cache');
+  if(raw){
+    const parsed = JSON.parse(raw);
+    const age = Date.now() - parsed.ts;
+    if(age < 1000*60*60*24*7){
+      return parsed.data;
+    }
+  }
+
+  if(onStatus) onStatus('Descargando la base de jugadores de la NFL (solo pasa la primera vez, puede tardar)...');
+  const players = await fetchJSON('https://api.sleeper.app/v1/players/nfl');
+  const trimmed = {};
+  for(const id in players){
+    const p = players[id];
+    if(!p) continue;
+    trimmed[id] = {
+      n: p.full_name || ((p.first_name||'') + ' ' + (p.last_name||'')).trim() || id,
+      p: p.position || '-',
+      t: p.team || 'FA',
+      inj: p.injury_status || null
+    };
+  }
+  await cacheSet('sleeper-players-cache', JSON.stringify({ts:Date.now(), data:trimmed}));
+  return trimmed;
+}
+
+function renderTabs(){
+  const t = el('<div class="tabs" id="tabs"></div>');
+  state.leagues.forEach((lg,i)=>{
+    const b = el('<div class="tab' + (i===state.active?' active':'') + '">'+lg.name+'</div>');
+    b.addEventListener('click', ()=>{ state.active=i; renderAll(); });
+    t.appendChild(b);
+  });
+  return t;
+}
+
+function renderLeague(lg){
+  const wrap = el('<div></div>');
+
+  if(lg.status === 'pre_draft' || !lg.myRoster){
+    wrap.appendChild(el(
+      '<div class="card"><h2>'+lg.name+'</h2><div class="empty">'+
+      (lg.status === 'pre_draft' ? 'Todavía no se ha hecho el draft en esta liga.' : 'Aún no encuentro tu equipo aquí.') +
+      '<i>En cuanto hagas el draft, vuelve a abrir esta página y aparecerá tu plantilla.</i></div></div>'
+    ));
+    return wrap;
+  }
+
+  const card = el('<div class="card"></div>');
+  const wins = (lg.myRoster.settings && lg.myRoster.settings.wins) ?? 0;
+  const losses = (lg.myRoster.settings && lg.myRoster.settings.losses) ?? 0;
+  const ties = (lg.myRoster.settings && lg.myRoster.settings.ties) ?? 0;
+  card.appendChild(el(
+    '<div class="team-head">'+
+      '<div>'+
+        '<h2 style="margin-bottom:2px;">'+lg.name+'</h2>'+
+        '<div class="team-record">'+wins+'-'+losses+(ties?'-'+ties:'')+'</div>'+
+      '</div>'+
+    '</div>'
+  ));
+
+  const starters = lg.myRoster.starters || [];
+  const allPlayers = lg.myRoster.players || [];
+  const bench = allPlayers.filter(pid => !starters.includes(pid));
+
+  card.appendChild(el('<div class="slot-label">Titulares</div>'));
+  starters.forEach(pid=>{
+    card.appendChild(renderPlayerRow(pid, lg.rosterPositions));
+  });
+
+  card.appendChild(el('<div class="slot-label">Banquillo</div>'));
+  if(bench.length===0){
+    card.appendChild(el('<div class="empty">Sin jugadores en el banquillo.</div>'));
+  }
+  bench.forEach(pid=>{
+    card.appendChild(renderPlayerRow(pid));
+  });
+
+  wrap.appendChild(card);
+
+  if(lg.matchupNote){
+    wrap.appendChild(el('<div class="card"><h2>Esta semana</h2><div class="empty">'+lg.matchupNote+'</div></div>'));
+  }
+
+  return wrap;
+}
+
+function initials(name){
+  return name.split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+}
+
+function renderPlayerRow(pid, posList){
+  const info = state.playersMap[pid];
+  if(pid === '0' || !info){
+    return el(
+      '<div class="roster-row">'+
+        '<div class="headshot-fallback">–</div>'+
+        '<span class="pos">-</span>'+
+        '<div class="player-meta"><span class="nm">Hueco vacío</span></div>'+
+      '</div>'
+    );
+  }
+  const injBadge = info.inj ? '<span class="inj">'+info.inj+'</span>' : '';
+  const photoUrl = 'https://sleepercdn.com/content/nfl/players/thumb/' + pid + '.jpg';
+  return el(
+    '<div class="roster-row">'+
+      '<img class="headshot" src="'+photoUrl+'" alt="" '+
+        'onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';">'+
+      '<div class="headshot-fallback" style="display:none;">'+initials(info.n)+'</div>'+
+      '<span class="pos">'+info.p+'</span>'+
+      '<div class="player-meta">'+
+        '<span class="nm">'+info.n+injBadge+'</span>'+
+        '<span class="tm">'+info.t+'</span>'+
+      '</div>'+
+    '</div>'
+  );
+}
+
+function renderAll(){
+  document.getElementById('sb-sub').textContent = state.leagues.length + ' liga(s) encontradas para ' + USERNAME;
+  if(state.nflState){
+    document.getElementById('sb-week').textContent = 'Semana ' + (state.nflState.week ?? '—');
+    document.getElementById('sb-season').textContent = state.nflState.season_type + ' · ' + state.nflState.season;
+  }
+  const content = document.getElementById('content');
+  content.innerHTML = '';
+  if(state.leagues.length === 0){
+    content.appendChild(el('<div class="card"><div class="empty">No he encontrado ligas de NFL 2026 para este usuario.</div></div>'));
+    return;
+  }
+  content.appendChild(renderTabs());
+  content.appendChild(renderLeague(state.leagues[state.active]));
+  const refreshBtn = el('<button class="refresh">Actualizar datos</button>');
+  refreshBtn.addEventListener('click', init);
+  content.appendChild(refreshBtn);
+}
+
+function setStatus(msg){
+  document.getElementById('content').innerHTML = '<div class="loading">'+msg+'</div>';
+}
+
+async function init(){
+  setStatus('Conectando con Sleeper...');
+  try{
+    const [nflState, user] = await Promise.all([
+      fetchJSON('https://api.sleeper.app/v1/state/nfl'),
+      fetchJSON('https://api.sleeper.app/v1/user/' + USERNAME)
+    ]);
+    state.nflState = nflState;
+    state.user = user;
+
+    setStatus('Buscando tus ligas...');
+    const leaguesRaw = await fetchJSON('https://api.sleeper.app/v1/user/' + user.user_id + '/leagues/nfl/' + SEASON);
+
+    state.playersMap = await loadPlayers(setStatus);
+
+    setStatus('Cargando tus plantillas...');
+    const leagues = [];
+    for(const lg of leaguesRaw){
+      const entry = { id: lg.league_id, name: lg.name, status: lg.status, rosterPositions: lg.roster_positions, myRoster:null, matchupNote:null };
+      if(lg.status !== 'pre_draft'){
+        try{
+          const rosters = await fetchJSON('https://api.sleeper.app/v1/league/' + lg.league_id + '/rosters');
+          const mine = rosters.find(r => r.owner_id === user.user_id);
+          entry.myRoster = mine || null;
+        }catch(e){}
+      }
+      leagues.push(entry);
+    }
+    state.leagues = leagues;
+    state.active = 0;
+    renderAll();
+  }catch(e){
+    document.getElementById('content').innerHTML = '<div class="err">No he podido conectar con Sleeper: ' + e.message + '</div>';
+  }
+}
+
+init();
+</script>
+</body>
+</html>
