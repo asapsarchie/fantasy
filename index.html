@@ -372,6 +372,7 @@ function renderAll(){
   const refreshBtn = el('<button class="refresh">Actualizar datos</button>');
   refreshBtn.addEventListener('click', init);
   content.appendChild(refreshBtn);
+  content.appendChild(el('<div style="text-align:center;color:var(--muted);font-size:11px;margin-top:16px;">Build v1.3 · colores + IR + marcador en vivo</div>'));
 }
 
 function setStatus(msg){
